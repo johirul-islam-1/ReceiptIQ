@@ -83,12 +83,77 @@ export function auditReceipt(receipt) {
   const tip = receipt.tip ?? 0;
   const discount = receipt.discount ?? 0;
 
-  if (isFiniteNumber(subtotal) && isFiniteNumber(receipt.total)) {
-    const expectedTotal = roundMoney(subtotal + tax + tip - discount);
+  if (
+  isFiniteNumber(subtotal) &&
+  isFiniteNumber(receipt.total)
+  ) {
+    /*
+    * Receipts generally use one of two tax models:
+    *
+    * TAX EXCLUSIVE
+    *
+    *   subtotal
+    * + tax
+    * + tip
+    * - discount
+    * = total
+    *
+    *
+    * TAX INCLUSIVE
+    *
+    * Tax/VAT is already included in the displayed
+    * subtotal/total, so it must NOT be added again:
+    *
+    *   subtotal
+    * + tip
+    * - discount
+    * = total
+    */
 
-    if (!nearlyEqual(expectedTotal, receipt.total)) {
+    const taxExclusiveTotal =
+      roundMoney(
+        subtotal +
+          tax +
+          tip -
+          discount
+      );
+
+    const taxInclusiveTotal =
+      roundMoney(
+        subtotal +
+          tip -
+          discount
+      );
+
+    const matchesTaxExclusive =
+      nearlyEqual(
+        taxExclusiveTotal,
+        receipt.total
+      );
+
+    const matchesTaxInclusive =
+      isFiniteNumber(receipt.tax) &&
+      Number(receipt.tax) !== 0 &&
+      nearlyEqual(
+        taxInclusiveTotal,
+        receipt.total
+      );
+
+    if (
+      !matchesTaxExclusive &&
+      !matchesTaxInclusive
+    ) {
       warnings.push(
-        `Arithmetic check: expected total ${expectedTotal.toFixed(2)} but receipt total is ${Number(receipt.total).toFixed(2)}.`
+        `Arithmetic check: totals do not reconcile. ` +
+          `Tax-exclusive expected ${taxExclusiveTotal.toFixed(
+            2
+          )}, ` +
+          `tax-inclusive expected ${taxInclusiveTotal.toFixed(
+            2
+          )}, ` +
+          `receipt total is ${Number(
+            receipt.total
+          ).toFixed(2)}.`
       );
     }
   }
