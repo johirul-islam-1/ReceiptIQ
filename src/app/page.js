@@ -1,130 +1,71 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, CheckCircle2, Database, LoaderCircle, Sparkles } from "lucide-react";
 
+import ReceiptFlow from "@/components/ReceiptFlow";
 import Dashboard from "@/components/Dashboard";
-import { DEMO_RECEIPT } from "@/lib/contract";
-
-function IntegrationPlaceholder({ onExpenseSaved }) {
-  const [status, setStatus] = useState("idle");
-  const [message, setMessage] = useState("");
-
-  async function saveDemoExpense() {
-    setStatus("saving");
-    setMessage("");
-
-    try {
-      const response = await fetch("/api/expenses", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(DEMO_RECEIPT),
-      });
-
-      const json = await response.json();
-
-      if (response.status === 409 && json.error === "DUPLICATE_EXPENSE") {
-        setStatus("duplicate");
-        setMessage("Demo expense already exists. Your duplicate guard is working.");
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(json.message || "Demo expense could not be saved.");
-      }
-
-      setStatus("success");
-      setMessage("Real Neon insert succeeded. Dashboard refreshed.");
-      onExpenseSaved();
-    } catch (error) {
-      setStatus("error");
-      setMessage(error.message || "Could not test the A backend.");
-    }
-  }
-
-  return (
-    <section className="hero-card">
-      <div className="hero-card__glow" />
-
-      <div className="hero-card__content">
-        <div className="hero-icon">
-          <Camera size={25} />
-        </div>
-
-        <span className="hero-kicker">
-          <Sparkles size={16} />
-          Developer A walking skeleton
-        </span>
-
-        <h2>Persistence and analytics are ready for B.</h2>
-        <p>
-          This temporary panel proves your real Neon path before Cloudflare is integrated.
-          It sends the frozen demo receipt through the real expense API, runs server-side
-          validation and duplicate detection, saves it to Neon, then refreshes the dashboard.
-        </p>
-
-        <div className="hero-actions">
-          <button
-            className="button button--light"
-            type="button"
-            onClick={saveDemoExpense}
-            disabled={status === "saving"}
-          >
-            {status === "saving" ? (
-              <>
-                <LoaderCircle className="spin" size={18} />
-                Saving to Neon...
-              </>
-            ) : (
-              <>
-                <Database size={18} />
-                Save demo expense
-              </>
-            )}
-          </button>
-
-          <span className="hero-contract">B contract: ReceiptFlow → POST /api/expenses</span>
-        </div>
-
-        {message ? (
-          <div className={`hero-status hero-status--${status}`}>
-            {status === "success" ? <CheckCircle2 size={18} /> : null}
-            <span>{message}</span>
-          </div>
-        ) : null}
-      </div>
-    </section>
-  );
-}
 
 export default function HomePage() {
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshKey, setRefreshKey] =
+    useState(0);
 
   function handleExpenseSaved() {
-    setRefreshKey((value) => value + 1);
+    setRefreshKey(
+      (current) => current + 1
+    );
   }
 
   return (
-    <main className="app-shell">
-      <div className="page-container">
-        <header className="site-header">
+    <main className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="brand-kicker">ReceiptIQ</span>
-            <h1>AI Expense Manager</h1>
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">
+              ReceiptIQ
+            </p>
+
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">
+              AI Expense Manager
+            </h1>
+
+            <p className="mt-2 max-w-2xl text-sm text-slate-500">
+              Scan receipts, verify
+              extracted information,
+              and understand where your
+              money goes.
+            </p>
           </div>
 
-          <div className="status-pill">
-            <span />
-            Developer A baseline
+          <div className="flex items-center gap-2">
+            <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700">
+              AI receipt analysis
+            </span>
+
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
+              Neon persistence
+            </span>
           </div>
         </header>
 
-        <div className="page-stack">
-          <IntegrationPlaceholder onExpenseSaved={handleExpenseSaved} />
-          <Dashboard refreshKey={refreshKey} />
+        <div className="space-y-8">
+          <ReceiptFlow
+            onExpenseSaved={
+              handleExpenseSaved
+            }
+          />
+
+          <Dashboard
+            refreshKey={
+              refreshKey
+            }
+          />
         </div>
+
+        <footer className="mt-12 border-t border-slate-200 py-6 text-center text-xs text-slate-400">
+          ReceiptIQ · Built with
+          Llama · Human-reviewed
+          expense intelligence
+        </footer>
       </div>
     </main>
   );
