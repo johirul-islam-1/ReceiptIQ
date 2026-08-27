@@ -636,27 +636,167 @@ async function callCloudflare({
     `${CLOUDFLARE_API_BASE}/` +
     `${accountId}/ai/run/${model}`;
 
-  const body = {
-    messages: [
-      {
-        role: "system",
-        content:
-          "You extract receipt information faithfully. Return only valid JSON. Never fabricate unreadable values.",
+  const receiptSchema = {
+  type: "object",
+
+  properties: {
+    isReceipt: {
+      type: "boolean",
+    },
+
+    receiptCount: {
+      type: "integer",
+      minimum: 0,
+    },
+
+    merchant: {
+      type: ["string", "null"],
+    },
+
+    date: {
+      type: ["string", "null"],
+    },
+
+    currency: {
+      type: ["string", "null"],
+    },
+
+    items: {
+      type: "array",
+
+      items: {
+        type: "object",
+
+        properties: {
+          name: {
+            type: "string",
+          },
+
+          quantity: {
+            type: ["number", "null"],
+          },
+
+          unitPrice: {
+            type: ["number", "null"],
+          },
+
+          total: {
+            type: ["number", "null"],
+          },
+        },
+
+        required: [
+          "name",
+          "quantity",
+          "unitPrice",
+          "total",
+        ],
+
+        additionalProperties: false,
       },
+    },
 
-      {
-        role: "user",
-        content:
-          buildPrompt(),
+    subtotal: {
+      type: ["number", "null"],
+    },
+
+    tax: {
+      type: ["number", "null"],
+    },
+
+    tip: {
+      type: ["number", "null"],
+    },
+
+    discount: {
+      type: ["number", "null"],
+    },
+
+    total: {
+      type: ["number", "null"],
+    },
+
+    category: {
+      type: "string",
+
+      enum: [
+        "Food & Dining",
+        "Groceries",
+        "Transport",
+        "Shopping",
+        "Utilities",
+        "Health",
+        "Entertainment",
+        "Travel",
+        "Office",
+        "Other",
+      ],
+    },
+
+    warnings: {
+      type: "array",
+
+      items: {
+        type: "string",
       },
-    ],
+    },
+  },
 
-    image: imageDataUrl,
+  required: [
+    "isReceipt",
+    "receiptCount",
+    "merchant",
+    "date",
+    "currency",
+    "items",
+    "subtotal",
+    "tax",
+    "tip",
+    "discount",
+    "total",
+    "category",
+    "warnings",
+  ],
 
-    max_tokens: 1600,
+  additionalProperties: false,
+};
 
-    temperature: 0.1,
-  };
+const body = {
+  messages: [
+    {
+      role: "system",
+
+      content:
+        "You are a receipt extraction engine. " +
+        "Extract only information visibly present in the receipt. " +
+        "Never invent unreadable values.",
+    },
+
+    {
+      role: "user",
+
+      content: buildPrompt(),
+    },
+  ],
+
+  image: imageDataUrl,
+
+  response_format: {
+    type: "json_schema",
+    json_schema: receiptSchema,
+  },
+
+  /*
+   * Long supermarket receipts can contain
+   * many line items.
+   *
+   * 1200 was too small and may truncate
+   * the JSON before the closing braces.
+   */
+  max_tokens: 3200,
+
+  temperature: 0,
+};
 
   let lastError;
 
